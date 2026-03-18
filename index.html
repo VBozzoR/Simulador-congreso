@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Simulador Congreso Chile 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0d;--surface:#141414;--surface2:#191919;--surface3:#1f1f1f;
+  --border:#2a2a2a;--border2:#1e1e1e;
+  --text:#e8e8e8;--muted:#666;--accent:#FF2200;
+  --favor:#00c853;--contra:#f44336;--abs:#ff9800;--probable:#3d9de8;--ausente:#555;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:13px;min-height:100vh;overflow-x:hidden;}
+button,select,input{font-family:'IBM Plex Sans',sans-serif;}
+
+/* HEADER */
+header{background:var(–surface);border-bottom:1px solid var(–border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:200;}
+.logo{font-family:‘IBM Plex Mono’,monospace;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
+.logo span{color:var(–accent);}
+.header-right{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.chamber-toggle{display:flex;background:var(–bg);border:1px solid var(–border);border-radius:3px;overflow:hidden;}
+.chamber-btn{padding:7px 14px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(–muted);border:none;cursor:pointer;}
+.chamber-btn.active{background:var(–accent);color:#fff;}
+.icon-btn{padding:7px 11px;background:transparent;border:1px solid var(–border);color:var(–muted);font-size:14px;cursor:pointer;border-radius:2px;}
+.icon-btn:active{background:var(–surface2);}
+
+/* TABS */
+.tab-bar{background:var(–surface);border-bottom:1px solid var(–border);display:flex;}
+.tab-btn{flex:1;padding:10px 0;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(–muted);border:none;border-bottom:2px solid transparent;cursor:pointer;}
+.tab-btn.active{color:var(–text);border-bottom-color:var(–accent);}
+
+/* CONFIG BAR */
+.config-bar{background:var(–surface2);border-bottom:1px solid var(–border);padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.config-label{font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(–muted);white-space:nowrap;}
+.quorum-select{background:var(–bg);border:1px solid var(–border);color:var(–text);padding:6px 8px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;border-radius:2px;flex:1;min-width:160px;}
+.quorum-custom{display:flex;align-items:center;gap:6px;}
+.quorum-custom input{background:var(–bg);border:1px solid var(–border);color:var(–text);padding:6px 8px;font-family:‘IBM Plex Mono’,monospace;font-size:11px;border-radius:2px;width:64px;text-align:center;}
+
+/* SCOREBOARD */
+.scoreboard{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(–border);border-bottom:1px solid var(–border);}
+.score-card{background:var(–surface);padding:9px 10px;display:flex;flex-direction:column;gap:2px;}
+.score-label{font-family:‘IBM Plex Mono’,monospace;font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(–muted);}
+.score-num{font-family:‘IBM Plex Mono’,monospace;font-size:22px;font-weight:700;line-height:1;}
+.sc-f .score-num{color:var(–favor);}
+.sc-c .score-num{color:var(–contra);}
+.sc-a .score-num{color:var(–abs);}
+.sc-conv .score-num{color:var(–probable);font-size:18px;padding-top:2px;}
+.sc-q .score-num{font-size:12px;padding-top:3px;line-height:1.3;}
+.sc-q.ok .score-num{color:var(–favor);}
+.sc-q.fail .score-num{color:var(–contra);}
+.sc-q.partial .score-num{color:var(–abs);}
+.qbar-wrap{margin-top:4px;height:3px;background:var(–border);border-radius:2px;overflow:hidden;}
+.qbar{height:100%;background:var(–favor);transition:width .3s;}
+.qbar.fail{background:var(–contra);}
+.qbar.partial{background:var(–abs);}
+
+/* ESCENARIOS */
+.scenarios-bar{background:var(–surface3);border-bottom:1px solid var(–border);padding:8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.scenario-chip{padding:5px 12px;border-radius:3px;border:1px solid var(–border);font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.08em;cursor:pointer;background:transparent;color:var(–muted);display:flex;align-items:center;gap:5px;position:relative;}
+.scenario-chip.active-sc{border-color:var(–accent);color:var(–accent);background:rgba(255,34,0,.08);}
+.scenario-chip .sc-del{display:none;position:absolute;right:-6px;top:-6px;width:14px;height:14px;background:var(–contra);border-radius:50%;font-size:9px;align-items:center;justify-content:center;cursor:pointer;color:#fff;border:none;}
+.scenario-chip:hover .sc-del{display:flex;}
+.new-sc-btn{padding:5px 10px;border:1px dashed var(–border);background:transparent;color:var(–muted);font-family:‘IBM Plex Mono’,monospace;font-size:9px;cursor:pointer;border-radius:3px;}
+.new-sc-btn:active{background:var(–surface2);}
+
+/* BANCADAS */
+.bancadas-panel{background:var(–surface2);border-bottom:1px solid var(–border);padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;}
+.bancada-group{background:var(–bg);border:1px solid var(–border);border-radius:4px;overflow:hidden;min-width:130px;}
+.bancada-header{padding:6px 9px;display:flex;align-items:center;gap:5px;}
+.bancada-name{flex:1;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.bancada-count{font-family:‘IBM Plex Mono’,monospace;font-size:9px;color:var(–muted);}
+.bloc-btns{display:flex;gap:2px;}
+.bloc-btn{min-width:30px;height:26px;border:none;border-radius:3px;cursor:pointer;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;}
+.bloc-btn.bf{background:rgba(0,200,83,.2);color:var(–favor);}
+.bloc-btn.bc{background:rgba(244,67,54,.2);color:var(–contra);}
+.bloc-btn.ba{background:rgba(255,152,0,.2);color:var(–abs);}
+.bloc-btn.bp{background:rgba(61,157,232,.2);color:var(–probable);}
+.bloc-btn.bn{background:rgba(255,255,255,.07);color:var(–muted);}
+.party-rows{border-top:1px solid var(–border2);padding:4px;}
+.party-row{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:2px;margin-bottom:1px;}
+.party-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.party-name{font-family:‘IBM Plex Mono’,monospace;font-size:9px;flex:1;color:var(–text);}
+.party-count{font-family:‘IBM Plex Mono’,monospace;font-size:9px;color:var(–muted);margin-right:3px;}
+.party-btns{display:flex;gap:2px;}
+.party-btn{min-width:24px;height:22px;border:none;border-radius:2px;cursor:pointer;font-family:‘IBM Plex Mono’,monospace;font-size:8px;font-weight:700;}
+.party-btn.pbf{background:rgba(0,200,83,.18);color:var(–favor);}
+.party-btn.pbc{background:rgba(244,67,54,.18);color:var(–contra);}
+.party-btn.pba{background:rgba(255,152,0,.18);color:var(–abs);}
+.party-btn.pbp{background:rgba(61,157,232,.18);color:var(–probable);}
+.party-btn.pbn{background:rgba(255,255,255,.07);color:var(–muted);}
+
+/* FILTER + SEARCH */
+.filter-bar{padding:7px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(–border2);background:var(–bg);}
+.filter-chip{padding:5px 10px;border-radius:2px;border:1px solid var(–border);font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:transparent;color:var(–muted);}
+.filter-chip.active-filter{color:#fff;border-color:transparent;background:#555;}
+.filter-chip[data-bloc=“UPC”].active-filter{background:#e53935;}
+.filter-chip[data-bloc=“CGU”].active-filter{background:#1e6fc4;}
+.filter-chip[data-bloc=“CPC”].active-filter{background:#546e7a;}
+.filter-chip[data-bloc=“PDG”].active-filter{background:#9c27b0;}
+.filter-chip[data-bloc=“VRH”].active-filter{background:#2e7d32;}
+.filter-chip[data-bloc=“IND”].active-filter{background:#666;}
+.filter-chip[data-bloc=“ALL”].active-filter{background:var(–accent);}
+.search-outer{flex:1;min-width:160px;position:relative;}
+.search-input{width:100%;background:var(–surface2);border:1px solid var(–border);color:var(–text);padding:6px 10px 6px 30px;font-family:‘IBM Plex Sans’,sans-serif;font-size:11px;border-radius:3px;}
+.search-input::placeholder{color:var(–muted);}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(–muted);font-size:12px;pointer-events:none;}
+.search-results{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(–surface);border:1px solid var(–border);border-radius:3px;max-height:220px;overflow-y:auto;z-index:300;display:none;}
+.search-result-item{padding:8px 10px;cursor:pointer;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(–border2);}
+.search-result-item:last-child{border-bottom:none;}
+.search-result-item:active{background:var(–surface2);}
+.sri-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sri-name{font-size:11px;font-weight:600;}
+.sri-meta{font-size:9px;color:var(–muted);}
+.sri-vote{font-family:‘IBM Plex Mono’,monospace;font-size:9px;margin-left:auto;}
+
+/* LISTA */
+#view-lista{display:block;}
+.main{display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr;gap:1px;background:var(–border);}
+.column{background:var(–surface);display:flex;flex-direction:column;min-height:250px;}
+.col-header{padding:8px 10px;border-bottom:2px solid;background:var(–surface);display:flex;align-items:center;justify-content:space-between;}
+.col-header.favor-h{border-color:var(–favor);}
+.col-header.contra-h{border-color:var(–contra);}
+.col-header.abs-h{border-color:var(–abs);}
+.col-header.pendiente-h{border-color:var(–border);}
+.col-title{font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+.col-header.favor-h .col-title{color:var(–favor);}
+.col-header.contra-h .col-title{color:var(–contra);}
+.col-header.abs-h .col-title{color:var(–abs);}
+.col-header.pendiente-h .col-title{color:var(–muted);}
+.col-count{font-family:‘IBM Plex Mono’,monospace;font-size:11px;font-weight:700;color:var(–muted);}
+.col-body{padding:5px;flex:1;}
+
+/* PARL CARD */
+.parl-card{display:flex;align-items:flex-start;gap:6px;padding:5px 6px;border-radius:3px;border:1px solid transparent;margin-bottom:2px;cursor:pointer;user-select:none;position:relative;}
+.parl-card:active{background:rgba(255,255,255,.05);}
+.parl-card[data-vote=“favor”]{border-left:2px solid var(–favor);}
+.parl-card[data-vote=“contra”]{border-left:2px solid var(–contra);}
+.parl-card[data-vote=“abs”]{border-left:2px solid var(–abs);}
+.parl-card[data-vote=“probable”]{border-left:2px solid var(–probable);}
+.parl-card[data-ausente=“1”]{opacity:.45;}
+.parl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.parl-info{flex:1;min-width:0;}
+.parl-name{font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.parl-meta{font-size:9px;color:var(–muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.parl-note{font-size:9px;color:var(–probable);font-style:italic;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.parl-badge{min-width:18px;height:18px;border-radius:2px;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.pb-f{background:rgba(0,200,83,.2);color:var(–favor);}
+.pb-c{background:rgba(244,67,54,.2);color:var(–contra);}
+.pb-a{background:rgba(255,152,0,.2);color:var(–abs);}
+.pb-p{background:rgba(61,157,232,.2);color:var(–probable);}
+.pb-n{background:rgba(255,255,255,.07);color:var(–muted);}
+.pb-aus{background:rgba(85,85,85,.25);color:var(–ausente);}
+
+/* HEMICICLO */
+#view-hemiciclo{display:none;padding:14px;}
+.hemi-controls{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.hemi-mode-btn{padding:7px 14px;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(–border);background:transparent;color:var(–muted);cursor:pointer;border-radius:2px;}
+.hemi-mode-btn.active{background:var(–accent);color:#fff;border-color:var(–accent);}
+.hemiciclo-wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+#hemi-canvas{display:block;max-width:100%;touch-action:manipulation;}
+.hemi-right{flex:1;min-width:160px;max-width:240px;}
+.hemi-leg-section{margin-bottom:10px;}
+.hemi-leg-title{font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(–muted);margin-bottom:5px;}
+.hemi-leg-item{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.hemi-leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.hemi-leg-txt{font-size:11px;color:var(–text);}
+.hemi-leg-n{font-family:‘IBM Plex Mono’,monospace;font-size:10px;color:var(–muted);margin-left:auto;}
+.hemi-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;}
+.hemi-stat{background:var(–surface);border:1px solid var(–border);border-radius:3px;padding:8px 10px;}
+.hemi-stat-label{font-family:‘IBM Plex Mono’,monospace;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(–muted);}
+.hemi-stat-val{font-family:‘IBM Plex Mono’,monospace;font-size:20px;font-weight:700;margin-top:2px;}
+.hemi-stat.hf .hemi-stat-val{color:var(–favor);}
+.hemi-stat.hc .hemi-stat-val{color:var(–contra);}
+.hemi-stat.ha .hemi-stat-val{color:var(–abs);}
+.hemi-stat.hp .hemi-stat-val{color:var(–muted);}
+
+/* LEGEND */
+.legend{padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(–border);background:var(–surface);}
+.legend-label{font-family:‘IBM Plex Mono’,monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(–muted);}
+.legend-item{display:flex;align-items:center;gap:4px;}
+.legend-dot{width:7px;height:7px;border-radius:50%;}
+.legend-text{font-size:10px;color:var(–muted);}
+
+/* MODAL (vote + note + ausente) */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(–surface);border:1px solid var(–border);border-radius:8px;padding:18px;width:100%;max-width:320px;}
+.modal-parl-name{font-weight:700;font-size:14px;margin-bottom:3px;}
+.modal-parl-meta{font-size:11px;color:var(–muted);margin-bottom:14px;}
+.modal-section-title{font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(–muted);margin-bottom:8px;}
+.vote-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.vote-option{padding:11px 8px;border:1px solid var(–border);border-radius:5px;cursor:pointer;text-align:center;font-family:‘IBM Plex Mono’,monospace;font-size:10px;font-weight:700;background:transparent;color:var(–muted);transition:all .15s;}
+.vote-option.sel-f{background:rgba(0,200,83,.15);border-color:var(–favor);color:var(–favor);}
+.vote-option.sel-c{background:rgba(244,67,54,.15);border-color:var(–contra);color:var(–contra);}
+.vote-option.sel-a{background:rgba(255,152,0,.15);border-color:var(–abs);color:var(–abs);}
+.vote-option.sel-p{background:rgba(61,157,232,.15);border-color:var(–probable);color:var(–probable);}
+.vote-option.sel-n{background:rgba(255,255,255,.05);border-color:var(–border);color:var(–muted);}
+.note-input{width:100%;background:var(–bg);border:1px solid var(–border);color:var(–text);padding:8px;border-radius:3px;font-size:11px;resize:none;height:60px;margin-bottom:10px;}
+.note-input::placeholder{color:var(–muted);}
+.ausente-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.ausente-toggle{width:40px;height:22px;background:var(–border);border-radius:11px;position:relative;cursor:pointer;border:none;transition:background .2s;flex-shrink:0;}
+.ausente-toggle.on{background:var(–ausente);}
+.ausente-toggle::after{content:’’;position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s;}
+.ausente-toggle.on::after{left:21px;}
+.ausente-label{font-size:11px;color:var(–muted);}
+.modal-actions{display:flex;gap:8px;}
+.modal-save{flex:1;padding:11px;background:var(–accent);color:#fff;border:none;border-radius:5px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.08em;}
+.modal-cancel{padding:11px 16px;background:transparent;border:1px solid var(–border);color:var(–muted);border-radius:5px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;cursor:pointer;}
+
+/* SCENARIO MODAL */
+#sc-modal .modal-box{max-width:280px;}
+.sc-input{width:100%;background:var(–bg);border:1px solid var(–border);color:var(–text);padding:9px;border-radius:3px;font-size:13px;margin-bottom:12px;}
+.sc-input::placeholder{color:var(–muted);}
+
+/* PDF overlay */
+#pdf-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center;}
+#pdf-overlay.open{display:flex;}
+.pdf-box{background:var(–surface);border:1px solid var(–border);border-radius:8px;padding:20px;max-width:380px;width:100%;}
+.pdf-title{font-family:‘IBM Plex Mono’,monospace;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;}
+.pdf-sub{font-size:11px;color:var(–muted);margin-bottom:16px;}
+.pdf-btn{width:100%;padding:12px;background:var(–accent);color:#fff;border:none;border-radius:5px;font-family:‘IBM Plex Mono’,monospace;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:8px;}
+.pdf-close{width:100%;padding:10px;background:transparent;border:1px solid var(–border);color:var(–muted);border-radius:5px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;cursor:pointer;}
+
+/* Seat tooltip */
+#seat-tip{position:fixed;background:#1c1c1c;border:1px solid #333;padding:7px 10px;border-radius:4px;font-size:10px;pointer-events:none;z-index:9999;display:none;color:var(–text);max-width:200px;line-height:1.5;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;z-index:10000;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;transition:opacity .5s ease,visibility .5s ease;}
+#splash.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+.splash-flag{margin-bottom:38px;filter:drop-shadow(0 6px 32px rgba(0,0,0,.6));}
+.splash-eyebrow{font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(–accent);margin-bottom:12px;text-align:center;}
+.splash-title{font-family:‘IBM Plex Mono’,monospace;font-size:clamp(20px,5vw,34px);font-weight:700;color:var(–text);text-align:center;line-height:1.15;margin-bottom:8px;letter-spacing:-.01em;}
+.splash-title em{color:var(–accent);font-style:normal;}
+.splash-sub{font-size:13px;color:var(–muted);text-align:center;margin-bottom:40px;line-height:1.65;max-width:360px;}
+.splash-feats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:44px;max-width:460px;}
+.splash-feat{padding:5px 11px;border:1px solid var(–border);border-radius:3px;font-family:‘IBM Plex Mono’,monospace;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(–muted);background:var(–surface);}
+.splash-enter{padding:14px 48px;background:var(–accent);color:#fff;border:none;border-radius:4px;font-family:‘IBM Plex Mono’,monospace;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;margin-bottom:30px;box-shadow:0 4px 32px rgba(255,34,0,.3);}
+.splash-enter:active{opacity:.8;}
+.splash-footer{font-size:11px;color:#333;text-align:center;line-height:1.8;border-top:1px solid var(–border2);padding-top:20px;width:100%;max-width:400px;}
+.splash-footer strong{color:#4a4a4a;}
+.header-author{font-family:‘IBM Plex Mono’,monospace;font-size:9px;color:#3a3a3a;letter-spacing:.06em;white-space:nowrap;}
+#app-footer{background:var(–surface);border-top:1px solid var(–border);padding:8px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.footer-l{font-family:‘IBM Plex Mono’,monospace;font-size:9px;color:#333;letter-spacing:.08em;text-transform:uppercase;}
+.footer-r{font-family:‘IBM Plex Mono’,monospace;font-size:9px;color:#3a3a3a;letter-spacing:.06em;}
+.footer-r strong{color:#505050;}
+
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+
+<div id="splash">
+  <div class="splash-flag">
+    <svg xmlns="http://www.w3.org/2000/svg" width="180" height="120" viewBox="0 0 3 2" style="border-radius:3px;display:block;">
+      <!-- White top-right band -->
+      <rect width="3" height="1" fill="#fff"/>
+      <!-- Red bottom band -->
+      <rect y="1" width="3" height="1" fill="#d52b1e"/>
+      <!-- Blue canton -->
+      <rect width="1" height="1" fill="#002d62"/>
+      <!-- White 5-point star centered in canton -->
+      <polygon points="0.5,0.18 0.588,0.45 0.85,0.45 0.64,0.61 0.72,0.88 0.5,0.72 0.28,0.88 0.36,0.61 0.15,0.45 0.412,0.45" fill="#fff"/>
+    </svg>
+  </div>
+  <div class="splash-eyebrow">Herramienta legislativa · Chile 2026–2030</div>
+  <div class="splash-title">Simulador de<br>Votaciones del <em>Congreso</em></div>
+  <div class="splash-sub">Mapea escenarios de votación en tiempo real.<br>Todos los parlamentarios. Todos los quórums.</div>
+  <div class="splash-feats">
+    <div class="splash-feat">155 Diputados</div>
+    <div class="splash-feat">50 Senadores</div>
+    <div class="splash-feat">Quórums constitucionales</div>
+    <div class="splash-feat">Escenarios guardados</div>
+    <div class="splash-feat">Notas por parlamentario</div>
+    <div class="splash-feat">Ausentes</div>
+    <div class="splash-feat">Vista hemiciclo</div>
+    <div class="splash-feat">Exportar imagen</div>
+  </div>
+  <button class="splash-enter" onclick="enterApp()">Ingresar →</button>
+  <div class="splash-footer">
+    Desarrollado por <strong>Renato Vicencio</strong><br>
+    Datos electorales: resultados elecciones parlamentarias noviembre 2025<br>
+    <span style="color:#2a2a2a;font-size:10px;margin-top:4px;display:block;">v3.0 · Uso interno</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+
+<header>
+  <div class="logo">SIMULADOR <span>///</span> CONGRESO 2026</div>
+  <div class="header-right">
+    <span class="header-author">por <span style="color:#505050">Renato Vicencio</span></span>
+    <div class="chamber-toggle">
+      <button class="chamber-btn active" id="btn-dip" onclick="setChamber('diputados')">Cámara</button>
+      <button class="chamber-btn" id="btn-sen" onclick="setChamber('senado')">Senado</button>
+    </div>
+    <button class="icon-btn" title="Exportar imagen" onclick="openPdfOverlay()">⬇</button>
+    <button class="icon-btn" title="Reset" onclick="resetAll()">↺</button>
+  </div>
+</header>
+
+<!-- TABS -->
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-lista" onclick="setTab('lista')">▤ Lista</button>
+  <button class="tab-btn" id="tab-hemiciclo" onclick="setTab('hemiciclo')">◑ Hemiciclo</button>
+</div>
+
+<!-- CONFIG -->
+
+<div class="config-bar">
+  <span class="config-label">Quórum</span>
+  <select class="quorum-select" id="quorumPreset" onchange="applyQuorumPreset()">
+    <option value="simple">Mayoría simple</option>
+    <option value="abs_d">Mayoría absoluta Diputados — 78</option>
+    <option value="abs_s">Mayoría absoluta Senado — 26</option>
+    <option value="3_5">3/5 en ejercicio</option>
+    <option value="2_3">2/3 en ejercicio</option>
+    <option value="4_7">4/7 en ejercicio</option>
+    <option value="custom">Personalizado</option>
+  </select>
+  <div class="quorum-custom" id="customWrap" style="display:none">
+    <span class="config-label">N°:</span>
+    <input type="number" id="customQ" value="78" min="1" oninput="updateScore()">
+  </div>
+</div>
+
+<!-- SCOREBOARD (5 cards) -->
+
+<div class="scoreboard">
+  <div class="score-card sc-f">
+    <span class="score-label">✓ A Favor</span>
+    <span class="score-num" id="cntF">0</span>
+    <div class="qbar-wrap"><div class="qbar" id="barF" style="width:0%"></div></div>
+  </div>
+  <div class="score-card sc-c">
+    <span class="score-label">✗ En Contra</span>
+    <span class="score-num" id="cntC">0</span>
+  </div>
+  <div class="score-card sc-a">
+    <span class="score-label">~ Abstención</span>
+    <span class="score-num" id="cntA">0</span>
+  </div>
+  <div class="score-card sc-conv">
+    <span class="score-label">⚡ Por convencer</span>
+    <span class="score-num" id="cntConv">—</span>
+    <div style="font-size:9px;color:var(--muted);margin-top:2px" id="convDetail"></div>
+  </div>
+  <div class="score-card sc-q fail" id="qcard">
+    <span class="score-label">Estado</span>
+    <span class="score-num" id="qStatus">— Pendiente</span>
+    <div style="font-size:9px;color:var(--muted);margin-top:2px" id="qDetail"></div>
+  </div>
+</div>
+
+<!-- ESCENARIOS -->
+
+<div class="scenarios-bar" id="scenariosBar">
+  <span class="config-label">Escenarios:</span>
+  <div id="scenarioChips"></div>
+  <button class="new-sc-btn" onclick="openScenarioModal()">+ Nuevo</button>
+</div>
+
+<!-- BANCADAS -->
+
+<div class="bancadas-panel" id="bancadasPanel"></div>
+
+<!-- FILTER + SEARCH -->
+
+<div class="filter-bar">
+  <button class="filter-chip active-filter" data-bloc="ALL" onclick="setFilter('ALL',this)">Todos</button>
+  <button class="filter-chip" data-bloc="UPC" onclick="setFilter('UPC',this)">UPC</button>
+  <button class="filter-chip" data-bloc="CGU" onclick="setFilter('CGU',this)">CGU</button>
+  <button class="filter-chip" data-bloc="CPC" onclick="setFilter('CPC',this)">CPC</button>
+  <button class="filter-chip" data-bloc="PDG" onclick="setFilter('PDG',this)">PDG</button>
+  <button class="filter-chip" data-bloc="VRH" onclick="setFilter('VRH',this)">Verdes</button>
+  <button class="filter-chip" data-bloc="IND" onclick="setFilter('IND',this)">IND</button>
+  <div class="search-outer">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" type="search" id="mainSearch" placeholder="Buscar parlamentario..." oninput="handleSearch(this.value)" autocomplete="off">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- LISTA VIEW -->
+
+<div id="view-lista">
+  <div class="main">
+    <div class="column">
+      <div class="col-header pendiente-h"><span class="col-title">Sin definir</span><span class="col-count" id="hdr-pendiente">0</span></div>
+      <div class="col-body" id="zone-pendiente"></div>
+    </div>
+    <div class="column">
+      <div class="col-header favor-h"><span class="col-title">✓ A Favor</span><span class="col-count" id="hdr-favor">0</span></div>
+      <div class="col-body" id="zone-favor"></div>
+    </div>
+    <div class="column">
+      <div class="col-header contra-h"><span class="col-title">✗ Contra</span><span class="col-count" id="hdr-contra">0</span></div>
+      <div class="col-body" id="zone-contra"></div>
+    </div>
+    <div class="column">
+      <div class="col-header abs-h"><span class="col-title">~ Abs.</span><span class="col-count" id="hdr-abs">0</span></div>
+      <div class="col-body" id="zone-abs"></div>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- FOOTER -->
+
+<div id="app-footer">
+  <span class="footer-l">Simulador Congreso Chile · v3.0</span>
+  <span class="footer-r">Desarrollado por <strong>Renato Vicencio</strong> · Datos: elecciones nov. 2025</span>
+</div>
+
+<!-- HEMICICLO VIEW -->
+
+<div id="view-hemiciclo">
+  <div class="hemi-controls">
+    <button class="hemi-mode-btn active" id="hm-partido" onclick="setHemiMode('partido',this)">Por partido</button>
+    <button class="hemi-mode-btn" id="hm-coalicion" onclick="setHemiMode('coalicion',this)">Por coalición</button>
+    <button class="hemi-mode-btn" id="hm-voto" onclick="setHemiMode('voto',this)">Por voto</button>
+  </div>
+  <div class="hemiciclo-wrap">
+    <canvas id="hemi-canvas" width="560" height="310"></canvas>
+    <div class="hemi-right">
+      <div id="hemi-legend"></div>
+      <div class="hemi-stats">
+        <div class="hemi-stat hf"><div class="hemi-stat-label">✓ A favor</div><div class="hemi-stat-val" id="hF">0</div></div>
+        <div class="hemi-stat hc"><div class="hemi-stat-label">✗ En contra</div><div class="hemi-stat-val" id="hC">0</div></div>
+        <div class="hemi-stat ha"><div class="hemi-stat-label">~ Abstención</div><div class="hemi-stat-val" id="hA">0</div></div>
+        <div class="hemi-stat hp"><div class="hemi-stat-label">— Sin definir</div><div class="hemi-stat-val" id="hP">0</div></div>
+      </div>
+    </div>
+  </div>
+  <div style="font-size:9px;color:var(--muted);margin-top:8px;font-family:'IBM Plex Mono',monospace;text-align:center;">Toca un escaño para editar su voto</div>
+</div>
+
+<!-- VOTE MODAL -->
+
+<div class="modal-overlay" id="vote-modal">
+  <div class="modal-box">
+    <div class="modal-parl-name" id="mv-name"></div>
+    <div class="modal-parl-meta" id="mv-meta"></div>
+    <div class="modal-section-title">Posición</div>
+    <div class="vote-grid">
+      <button class="vote-option" id="vo-f" onclick="selectVoteOption('favor')">✓ A Favor</button>
+      <button class="vote-option" id="vo-c" onclick="selectVoteOption('contra')">✗ En Contra</button>
+      <button class="vote-option" id="vo-a" onclick="selectVoteOption('abs')">~ Abstención</button>
+      <button class="vote-option" id="vo-p" onclick="selectVoteOption('probable')">⚡ Probable</button>
+      <button class="vote-option" id="vo-n" onclick="selectVoteOption('pendiente')" style="grid-column:1/-1">— Sin definir</button>
+    </div>
+    <div class="modal-section-title">Nota interna</div>
+    <textarea class="note-input" id="mv-note" placeholder="Ej: Confirmado por jefe de bancada. Pendiente reunión 20 mar..."></textarea>
+    <div class="ausente-row">
+      <button class="ausente-toggle" id="mv-ausente-btn" onclick="toggleAusente()"></button>
+      <span class="ausente-label">Marcar como ausente el día de la votación</span>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeVoteModal()">Cancelar</button>
+      <button class="modal-save" onclick="saveVoteModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCENARIO MODAL -->
+
+<div class="modal-overlay" id="sc-modal">
+  <div class="modal-box">
+    <div class="modal-parl-name" style="margin-bottom:12px">Nuevo escenario</div>
+    <div class="modal-section-title">Nombre del escenario</div>
+    <input class="sc-input" id="sc-name-input" type="text" placeholder="Ej: Escenario optimista, Mínimo viable...">
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeScenarioModal()">Cancelar</button>
+      <button class="modal-save" onclick="saveScenario()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF OVERLAY -->
+
+<div id="pdf-overlay">
+  <div class="pdf-box">
+    <div class="pdf-title">Exportar simulación</div>
+    <div class="pdf-sub">Se descargará una imagen PNG del hemiciclo con el estado actual.</div>
+    <button class="pdf-btn" onclick="exportPNG()">Descargar imagen PNG</button>
+    <button class="pdf-close" onclick="closePdfOverlay()">Cancelar</button>
+  </div>
+</div>
+
+<div id="seat-tip"></div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+var PARTIDOS = {
+  'FA':  {label:'Frente Amplio',    bloc:'UPC', color:'#e53935'},
+  'PC':  {label:'P. Comunista',     bloc:'UPC', color:'#c62828'},
+  'PS':  {label:'P. Socialista',    bloc:'UPC', color:'#ef9a9a'},
+  'PPD': {label:'PPD',              bloc:'UPC', color:'#ff8a80'},
+  'PR':  {label:'P. Radical',       bloc:'UPC', color:'#b71c1c'},
+  'PL':  {label:'P. Liberal',       bloc:'UPC', color:'#ff7043'},
+  'PDC': {label:'Dem. Cristiana',   bloc:'UPC', color:'#ff8f00'},
+  'RN':  {label:'Renov. Nacional',  bloc:'CGU', color:'#1e6fc4'},
+  'UDI': {label:'UDI',              bloc:'CGU', color:'#0d47a1'},
+  'EVO': {label:'Evópoli',          bloc:'CGU', color:'#42a5f5'},
+  'DEM': {label:'Demócratas',       bloc:'CGU', color:'#1976d2'},
+  'REP': {label:'P. Republicano',   bloc:'CPC', color:'#607d8b'},
+  'PSC': {label:'P. Social Crist.', bloc:'CPC', color:'#78909c'},
+  'PNL': {label:'P. Nac. Liberal',  bloc:'CPC', color:'#90a4ae'},
+  'PDG': {label:'P. de la Gente',   bloc:'PDG', color:'#9c27b0'},
+  'FRVS':{label:'Fed. Reg. Verde',  bloc:'VRH', color:'#388e3c'},
+  'AH':  {label:'Acción Humanista', bloc:'VRH', color:'#66bb6a'},
+  'IND': {label:'Independiente',    bloc:'IND', color:'#888888'},
+};
+var BLOQUES = {
+  'UPC':{label:'Unidad por Chile',     color:'#e53935'},
+  'CGU':{label:'Chile Grande y Unido', color:'#1e6fc4'},
+  'CPC':{label:'Cambio por Chile',     color:'#607d8b'},
+  'PDG':{label:'P. de la Gente',       color:'#9c27b0'},
+  'VRH':{label:'Verdes / Regional',    color:'#388e3c'},
+  'IND':{label:'Independiente',        color:'#888888'},
+};
+var BLOQUE_ORDER = ['UPC','CGU','CPC','PDG','VRH','IND'];
+
+var DIPUTADOS = [
+  {id:'d1',n:'Luis Malla',p:'PL',r:'Arica y Parinacota',d:1},{id:'d2',n:'Jorge Díaz',p:'PDC',r:'Arica y Parinacota',d:1},{id:'d3',n:'Stephanie Jeldrez',p:'REP',r:'Arica y Parinacota',d:1},
+  {id:'d4',n:'Carlos Carvajal',p:'PPD',r:'Tarapacá',d:2},{id:'d5',n:'Ximena Naranjo',p:'UDI',r:'Tarapacá',d:2},{id:'d6',n:'Álvaro Jofré',p:'PNL',r:'Tarapacá',d:2},
+  {id:'d7',n:'Sebastián Videla',p:'PL',r:'Antofagasta',d:3},{id:'d8',n:'Jaime Araya',p:'PPD',r:'Antofagasta',d:3},{id:'d9',n:'Marcela Hernando',p:'PR',r:'Antofagasta',d:3},{id:'d10',n:'Fabián Ossandón',p:'PDG',r:'Antofagasta',d:3},{id:'d11',n:'Carlo Arqueros',p:'REP',r:'Antofagasta',d:3},
+  {id:'d12',n:'Jaime Mulet',p:'FRVS',r:'Atacama',d:4},{id:'d13',n:'Cristián Tapia',p:'PPD',r:'Atacama',d:4},{id:'d14',n:'Juan Santana',p:'PS',r:'Atacama',d:4},{id:'d15',n:'Paula Olmos',p:'PDG',r:'Atacama',d:4},{id:'d16',n:'Ignacio Urcullu',p:'REP',r:'Atacama',d:4},
+  {id:'d17',n:'Carolina Tello',p:'FA',r:'Coquimbo',d:5},{id:'d18',n:'Daniel Manouchehri',p:'PS',r:'Coquimbo',d:5},{id:'d19',n:'Nathalie Castillo',p:'PC',r:'Coquimbo',d:5},{id:'d20',n:'Bernardo Silva',p:'PC',r:'Coquimbo',d:5},{id:'d21',n:'Eileen Urqueta',p:'PDG',r:'Coquimbo',d:5},{id:'d22',n:'Marco Sulantay',p:'UDI',r:'Coquimbo',d:5},{id:'d23',n:'Erich Grohs',p:'PNL',r:'Coquimbo',d:5},
+  {id:'d24',n:'Francisca Bello',p:'FA',r:'Valparaíso',d:6},{id:'d25',n:'Nelson Venegas',p:'PS',r:'Valparaíso',d:6},{id:'d26',n:'Sofía González',p:'PC',r:'Valparaíso',d:6},{id:'d27',n:'Cristián Mella',p:'PDC',r:'Valparaíso',d:6},{id:'d28',n:'Javier Olivares',p:'PDG',r:'Valparaíso',d:6},{id:'d29',n:'Luis Pardo',p:'RN',r:'Valparaíso',d:6},{id:'d30',n:'Chiara Barchiesi',p:'REP',r:'Valparaíso',d:6},{id:'d31',n:'Benjamín Lorca',p:'REP',r:'Valparaíso',d:6},
+  {id:'d32',n:'Jorge Brito',p:'FA',r:'Valparaíso',d:7},{id:'d33',n:'Jaime Bassa',p:'FA',r:'Valparaíso',d:7},{id:'d34',n:'Luis Cuello',p:'PC',r:'Valparaíso',d:7},{id:'d35',n:'Juan Valenzuela',p:'PDG',r:'Valparaíso',d:7},{id:'d36',n:'Andrés Celis',p:'RN',r:'Valparaíso',d:7},{id:'d37',n:'Hotuiti Teao',p:'UDI',r:'Valparaíso',d:7},{id:'d38',n:'Luis Sánchez',p:'REP',r:'Valparaíso',d:7},{id:'d39',n:'Sebastián Zamora',p:'REP',r:'Valparaíso',d:7},
+  {id:'d40',n:'Gustavo Gatica',p:'PC',r:'Metropolitana',d:8},{id:'d41',n:'Marcos Barraza',p:'PC',r:'Metropolitana',d:8},{id:'d42',n:'Tatiana Urrutia',p:'FA',r:'Metropolitana',d:8},{id:'d43',n:'Cristián Contreras',p:'PDG',r:'Metropolitana',d:8},{id:'d44',n:'Mario Olavarría',p:'UDI',r:'Metropolitana',d:8},{id:'d45',n:'Agustín Romero',p:'REP',r:'Metropolitana',d:8},{id:'d46',n:'Enrique Bassaletti',p:'REP',r:'Metropolitana',d:8},{id:'d47',n:'Pier Karlezi',p:'PNL',r:'Metropolitana',d:8},
+  {id:'d48',n:'Boris Barrera',p:'PC',r:'Metropolitana',d:9},{id:'d49',n:'César Valenzuela',p:'PS',r:'Metropolitana',d:9},{id:'d50',n:'Carlos Cuadrado',p:'PPD',r:'Metropolitana',d:9},{id:'d51',n:'Tamara Ramírez',p:'PDG',r:'Metropolitana',d:9},{id:'d52',n:'Guillermo Ramírez',p:'UDI',r:'Metropolitana',d:9},{id:'d53',n:'José Meza',p:'REP',r:'Metropolitana',d:9},{id:'d54',n:'Javiera Rodríguez',p:'REP',r:'Metropolitana',d:9},
+  {id:'d55',n:'Gonzalo Winter',p:'FA',r:'Metropolitana',d:10},{id:'d56',n:'Emilia Schneider',p:'FA',r:'Metropolitana',d:10},{id:'d57',n:'Lorena Fries',p:'FA',r:'Metropolitana',d:10},{id:'d58',n:'Irací Hassler',p:'PC',r:'Metropolitana',d:10},{id:'d59',n:'Jorge Alessandri',p:'UDI',r:'Metropolitana',d:10},{id:'d60',n:'Francisco Orrego',p:'RN',r:'Metropolitana',d:10},{id:'d61',n:'Hans Marowski',p:'PNL',r:'Metropolitana',d:10},{id:'d62',n:'José Antonio Kast',p:'REP',r:'Metropolitana',d:10},
+  {id:'d63',n:'Constanza Schönhaut',p:'FA',r:'Metropolitana',d:11},{id:'d64',n:'Diego Schapler',p:'RN',r:'Metropolitana',d:11},{id:'d65',n:'Claudio Mora',p:'RN',r:'Metropolitana',d:11},{id:'d66',n:'Constanza Hube',p:'UDI',r:'Metropolitana',d:11},{id:'d67',n:'Cristián Araya',p:'REP',r:'Metropolitana',d:11},{id:'d68',n:'Catalina del Real',p:'REP',r:'Metropolitana',d:11},
+  {id:'d69',n:'Ana María Gazmuri',p:'AH',r:'Metropolitana',d:12},{id:'d70',n:'Daniela Serrano',p:'PC',r:'Metropolitana',d:12},{id:'d71',n:'Pamela Jiles',p:'PDG',r:'Metropolitana',d:12},{id:'d72',n:'Zandra Parisi',p:'PDG',r:'Metropolitana',d:12},{id:'d73',n:'Ximena Ossandón',p:'RN',r:'Metropolitana',d:12},{id:'d74',n:'Macarena Santelices',p:'REP',r:'Metropolitana',d:12},{id:'d75',n:'Álvaro Carter',p:'REP',r:'Metropolitana',d:12},
+  {id:'d76',n:'Lorena Pizarro',p:'PC',r:'Metropolitana',d:13},{id:'d77',n:'Gael Yeomans',p:'FA',r:'Metropolitana',d:13},{id:'d78',n:'Eduardo Durán',p:'RN',r:'Metropolitana',d:13},{id:'d79',n:'Felipe Ross',p:'REP',r:'Metropolitana',d:13},{id:'d80',n:'Valentina Becerra',p:'REP',r:'Metropolitana',d:13},
+  {id:'d81',n:'Raúl Leiva',p:'PS',r:'Metropolitana',d:14},{id:'d82',n:'Marisela Santibáñez',p:'PC',r:'Metropolitana',d:14},{id:'d83',n:'Ignacio Achurra',p:'FA',r:'Metropolitana',d:14},{id:'d84',n:'Jaime Coloma',p:'UDI',r:'Metropolitana',d:14},{id:'d85',n:'Juan Irarrázaval',p:'REP',r:'Metropolitana',d:14},{id:'d86',n:'Diego Vergara',p:'REP',r:'Metropolitana',d:14},
+  {id:'d87',n:'Raúl Soto',p:'PPD',r:"O'Higgins",d:15},{id:'d88',n:'Fernando Zamorano',p:'PPD',r:"O'Higgins",d:15},{id:'d89',n:'Valentina Cáceres',p:'FA',r:"O'Higgins",d:15},{id:'d90',n:'Natalia Romero',p:'UDI',r:"O'Higgins",d:15},{id:'d91',n:'Fernando Ugarte',p:'REP',r:"O'Higgins",d:15},
+  {id:'d92',n:'Felix Bugueño',p:'FA',r:"O'Higgins",d:16},{id:'d93',n:'Carolina Cucumides',p:'PS',r:"O'Higgins",d:16},{id:'d94',n:'Ricardo Neumann',p:'UDI',r:"O'Higgins",d:16},{id:'d95',n:'Sebastián Cristoffanini',p:'REP',r:"O'Higgins",d:16},
+  {id:'d96',n:'Roberto Celedón',p:'FA',r:'Maule',d:17},{id:'d97',n:'Priscilla Castillo',p:'PDC',r:'Maule',d:17},{id:'d98',n:'Javier Muñoz',p:'PDC',r:'Maule',d:17},{id:'d99',n:'Guillermo Valdés',p:'PDG',r:'Maule',d:17},{id:'d100',n:'Jorge Guzmán',p:'EVO',r:'Maule',d:17},{id:'d101',n:'Benjamín Moreno',p:'REP',r:'Maule',d:17},{id:'d102',n:'Germán Verdugo',p:'PNL',r:'Maule',d:17},
+  {id:'d103',n:'Consuelo Veloso',p:'PR',r:'Maule',d:18},{id:'d104',n:'Rodrigo Ramírez',p:'RN',r:'Maule',d:18},{id:'d105',n:'Daniel Bustos',p:'REP',r:'Maule',d:18},{id:'d106',n:'Cristián Menchaca',p:'REP',r:'Maule',d:18},
+  {id:'d107',n:'Felipe Camaño',p:'PDC',r:'Ñuble',d:19},{id:'d108',n:'Francisco Crisóstomo',p:'PS',r:'Ñuble',d:19},{id:'d109',n:'Cristóbal Martínez',p:'UDI',r:'Ñuble',d:19},{id:'d110',n:'Carlos Chandía',p:'RN',r:'Ñuble',d:19},{id:'d111',n:'Sara Concha',p:'PSC',r:'Ñuble',d:19},
+  {id:'d112',n:'Antonio Rivas',p:'PS',r:'Biobío',d:20},{id:'d113',n:'Álvaro Ortiz',p:'PDC',r:'Biobío',d:20},{id:'d114',n:'Patricio Briones',p:'PDG',r:'Biobío',d:20},{id:'d115',n:'Sergio Bobadilla',p:'UDI',r:'Biobío',d:20},{id:'d116',n:'Marlene Pérez',p:'UDI',r:'Biobío',d:20},{id:'d117',n:'Francesca Muñoz',p:'PSC',r:'Biobío',d:20},{id:'d118',n:'Roberto Arroyo',p:'PSC',r:'Biobío',d:20},{id:'d119',n:'Paz Charpentier',p:'REP',r:'Biobío',d:20},
+  {id:'d120',n:'Patricio Pinilla',p:'PDC',r:'Biobío',d:21},{id:'d121',n:'Lilian Betancurt',p:'PDG',r:'Biobío',d:21},{id:'d122',n:'Joanna Pérez',p:'DEM',r:'Biobío',d:21},{id:'d123',n:'Flor Weisse',p:'UDI',r:'Biobío',d:21},{id:'d124',n:'Cristóbal Urruticoechea',p:'PNL',r:'Biobío',d:21},
+  {id:'d125',n:'Andrea Parra',p:'PPD',r:'Araucanía',d:22},{id:'d126',n:'Juan Carlos Beltrán',p:'RN',r:'Araucanía',d:22},{id:'d127',n:'Eduardo Cretton',p:'UDI',r:'Araucanía',d:22},{id:'d128',n:'Gloria Naveillán',p:'PNL',r:'Araucanía',d:22},
+  {id:'d129',n:'José Montalva',p:'PPD',r:'Araucanía',d:23},{id:'d130',n:'Coca Ñanco',p:'FA',r:'Araucanía',d:23},{id:'d131',n:'Flor Contreras',p:'PDG',r:'Araucanía',d:23},{id:'d132',n:'Tomás Kast',p:'EVO',r:'Araucanía',d:23},{id:'d133',n:'René García',p:'RN',r:'Araucanía',d:23},{id:'d134',n:'Stephan Schubert',p:'REP',r:'Araucanía',d:23},{id:'d135',n:'Cristián Neira',p:'REP',r:'Araucanía',d:23},
+  {id:'d136',n:'Marcos Ilabaca',p:'PS',r:'Los Ríos',d:24},{id:'d137',n:'Matías Fernández',p:'FA',r:'Los Ríos',d:24},{id:'d138',n:'Omar Sabat',p:'UDI',r:'Los Ríos',d:24},{id:'d139',n:'Daniel Valenzuela',p:'RN',r:'Los Ríos',d:24},{id:'d140',n:'Leandro Kunstmann',p:'REP',r:'Los Ríos',d:24},
+  {id:'d141',n:'Héctor Barría',p:'PDC',r:'Los Lagos',d:25},{id:'d142',n:'Emilia Nuyado',p:'PS',r:'Los Lagos',d:25},{id:'d143',n:'Danuel Lilayu',p:'UDI',r:'Los Lagos',d:25},{id:'d144',n:'Paulina Muñoz',p:'PNL',r:'Los Lagos',d:25},
+  {id:'d145',n:'Héctor Ulloa',p:'PPD',r:'Los Lagos',d:26},{id:'d146',n:'Alejandro Bernales',p:'PL',r:'Los Lagos',d:26},{id:'d147',n:'Alex Nahuelquin',p:'PDG',r:'Los Lagos',d:26},{id:'d148',n:'Mauro González',p:'RN',r:'Los Lagos',d:26},{id:'d149',n:'Claudia Reyes',p:'REP',r:'Los Lagos',d:26},
+  {id:'d150',n:'René Alinco',p:'FRVS',r:'Aysén',d:27},{id:'d151',n:'Andrea Macías',p:'PS',r:'Aysén',d:27},{id:'d152',n:'Alejandra Valdebenito',p:'UDI',r:'Aysén',d:27},
+  {id:'d153',n:'Javiera Morales',p:'FA',r:'Magallanes',d:28},{id:'d154',n:'Alejandro Riquelme',p:'REP',r:'Magallanes',d:28},{id:'d155',n:'Carlos Bianchi',p:'IND',r:'Magallanes',d:28},
+];
+var SENADORES = [
+  {id:'s1',n:'Enrique Lee',p:'DEM',r:'Arica y Parinacota',per:'2026-34'},{id:'s2',n:'Vlado Mirosevic',p:'PL',r:'Arica y Parinacota',per:'2026-34'},
+  {id:'s3',n:'Renzo Trisotti',p:'REP',r:'Tarapacá',per:'2026-34'},{id:'s4',n:'Danisa Astudillo',p:'PS',r:'Tarapacá',per:'2026-34'},
+  {id:'s5',n:'Daniella Cicardini',p:'PS',r:'Atacama',per:'2026-34'},{id:'s6',n:'Yasna Provoste',p:'PDC',r:'Atacama',per:'2026-34'},
+  {id:'s7',n:'Andrés Longton',p:'RN',r:'Valparaíso',per:'2026-34'},{id:'s8',n:'Karol Cariola',p:'PC',r:'Valparaíso',per:'2026-34'},{id:'s9',n:'Arturo Squella',p:'REP',r:'Valparaíso',per:'2026-34'},{id:'s10',n:'Diego Ibáñez',p:'FA',r:'Valparaíso',per:'2026-34'},{id:'s11',n:'Camila Flores',p:'RN',r:'Valparaíso',per:'2026-34'},
+  {id:'s12',n:'Cristián Vial',p:'REP',r:'Maule',per:'2026-34'},{id:'s13',n:'Paulina Vodanovic',p:'PS',r:'Maule',per:'2026-34'},{id:'s14',n:'Beatriz Sánchez',p:'FA',r:'Maule',per:'2026-34'},{id:'s15',n:'Andrea Balladares',p:'RN',r:'Maule',per:'2026-34'},{id:'s16',n:'Ignacio Urrutia',p:'REP',r:'Maule',per:'2026-34'},
+  {id:'s17',n:'Rodolfo Carter',p:'REP',r:'Araucanía',per:'2026-34'},{id:'s18',n:'Vanessa Kaiser',p:'PNL',r:'Araucanía',per:'2026-34'},{id:'s19',n:'Francisco Huenchumilla',p:'PDC',r:'Araucanía',per:'2026-34'},{id:'s20',n:'Ricardo Celis',p:'PPD',r:'Araucanía',per:'2026-34'},{id:'s21',n:'Miguel Becker',p:'RN',r:'Araucanía',per:'2026-34'},
+  {id:'s22',n:'M. Ángel Calisto',p:'FRVS',r:'Aysén',per:'2026-34'},{id:'s23',n:'Ximena Órdenes',p:'PPD',r:'Aysén',per:'2026-34'},
+  {id:'s24',n:'Paulina Núñez',p:'RN',r:'Antofagasta',per:'2022-30'},{id:'s25',n:'Esteban Velásquez',p:'FRVS',r:'Antofagasta',per:'2022-30'},{id:'s26',n:'Pedro Araya',p:'PPD',r:'Antofagasta',per:'2022-30'},
+  {id:'s27',n:'Sergio Gahona',p:'UDI',r:'Coquimbo',per:'2022-30'},{id:'s28',n:'Matías Walker',p:'DEM',r:'Coquimbo',per:'2022-30'},{id:'s29',n:'Daniel Núñez',p:'PC',r:'Coquimbo',per:'2022-30'},
+  {id:'s30',n:'Rojo Edwards',p:'PSC',r:'Metropolitana',per:'2022-30'},{id:'s31',n:'M. José Ossandón',p:'RN',r:'Metropolitana',per:'2022-30'},{id:'s32',n:'Luciano Cruz-Coke',p:'EVO',r:'Metropolitana',per:'2022-30'},{id:'s33',n:'Fabiola Campillai',p:'IND',r:'Metropolitana',per:'2022-30'},{id:'s34',n:'Claudia Pascual',p:'PC',r:'Metropolitana',per:'2022-30'},
+  {id:'s35',n:'Javier Macaya',p:'UDI',r:"O'Higgins",per:'2022-30'},{id:'s36',n:'Alejandra Sepúlveda',p:'FRVS',r:"O'Higgins",per:'2022-30'},{id:'s37',n:'Juan Luis Castro',p:'PS',r:"O'Higgins",per:'2022-30'},
+  {id:'s38',n:'Gustavo Sanhueza',p:'UDI',r:'Ñuble',per:'2022-30'},{id:'s39',n:'Loreto Carvajal',p:'PPD',r:'Ñuble',per:'2022-30'},
+  {id:'s40',n:'Francisco Chahuán',p:'RN',r:'Biobío',per:'2022-30'},{id:'s41',n:'David Morales',p:'FA',r:'Biobío',per:'2022-30'},{id:'s42',n:'Juan Castro',p:'RN',r:'Biobío',per:'2022-30'},
+  {id:'s43',n:'Felipe Kast',p:'EVO',r:'Los Ríos',per:'2022-30'},{id:'s44',n:'Ivan Moreira',p:'UDI',r:'Los Ríos',per:'2022-30'},{id:'s45',n:'Carolina Goic',p:'PDC',r:'Los Ríos',per:'2022-30'},
+  {id:'s46',n:'Iván Flores',p:'PDC',r:'Los Lagos',per:'2022-30'},{id:'s47',n:'Fidel Espinoza',p:'PS',r:'Los Lagos',per:'2022-30'},{id:'s48',n:'C. G. Aravena',p:'IND',r:'Los Lagos',per:'2022-30'},
+  {id:'s49',n:'Gastón Saavedra',p:'PS',r:'Magallanes',per:'2022-30'},{id:'s50',n:'Flavia Torrealba',p:'RN',r:'Magallanes',per:'2022-30'},
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+var chamber = 'diputados';
+var votes   = {};     // id -> 'favor'|'contra'|'abs'|'probable'|'pendiente'
+var notas   = {};     // id -> string
+var ausentes = {};    // id -> bool
+var activeFilter = 'ALL';
+var currentTab = 'lista';
+var hemiMode = 'partido';
+var seatPositions = [];
+var modalTargetId = null;
+var modalVoteTemp = 'pendiente';
+var modalAusenteTemp = false;
+
+// Scenarios: [{name, votes, notas, ausentes}]
+var scenarios = [];
+var activeScenario = -1;
+
+function getData() { return chamber === 'diputados' ? DIPUTADOS : SENADORES; }
+function getN()    { return chamber === 'diputados' ? 155 : 50; }
+function getVote(id) { return votes[id] || 'pendiente'; }
+function isAusente(id) { return !!ausentes[id]; }
+
+// ─── QUORUM ───────────────────────────────────────────────────────────────────
+function getReq() {
+  var p = document.getElementById('quorumPreset').value, n = getN();
+  if (p==='simple') return null;
+  if (p==='abs_d')  return 78;
+  if (p==='abs_s')  return 26;
+  if (p==='3_5')    return Math.ceil(n*3/5);
+  if (p==='2_3')    return Math.ceil(n*2/3);
+  if (p==='4_7')    return Math.ceil(n*4/7);
+  if (p==='custom') return parseInt(document.getElementById('customQ').value)||0;
+  return 0;
+}
+function applyQuorumPreset() {
+  document.getElementById('customWrap').style.display =
+    document.getElementById('quorumPreset').value==='custom'?'flex':'none';
+  updateScore();
+}
+
+// ─── SCORE ────────────────────────────────────────────────────────────────────
+function updateScore() {
+  var data = getData();
+  var f=0, c=0, a=0, prob=0, present=0;
+  for (var i=0; i<data.length; i++) {
+    var id = data[i].id;
+    if (isAusente(id)) continue;
+    present++;
+    var v = getVote(id);
+    if (v==='favor')    f++;
+    else if (v==='contra')   c++;
+    else if (v==='abs')      a++;
+    else if (v==='probable') prob++;
+  }
+  document.getElementById('cntF').textContent = f;
+  document.getElementById('cntC').textContent = c;
+  document.getElementById('cntA').textContent = a;
+  document.getElementById('hF').textContent = f;
+  document.getElementById('hC').textContent = c;
+  document.getElementById('hA').textContent = a;
+  document.getElementById('hP').textContent = data.length - f - c - a - prob;
+
+  var req = getReq(), preset = document.getElementById('quorumPreset').value;
+  var card = document.getElementById('qcard');
+  var bar = document.getElementById('barF');
+
+  // Por convencer
+  var convEl = document.getElementById('cntConv');
+  var convDet = document.getElementById('convDetail');
+  if (preset === 'simple') {
+    convEl.textContent = '—';
+    convDet.textContent = '';
+  } else {
+    var faltanConf = Math.max(0, req - f);
+    var dispProbables = prob;
+    var dispPendiente = data.length - f - c - a - prob - Object.keys(ausentes).filter(function(k){return ausentes[k];}).length;
+    convEl.textContent = faltanConf > 0 ? faltanConf : '✓';
+    convDet.textContent = faltanConf > 0
+      ? prob + ' prob. + ' + Math.max(0, dispPendiente) + ' pend.'
+      : 'Quórum cubierto';
+  }
+
+  if (preset==='simple') {
+    var ok = f>c&&f>0;
+    card.className='score-card sc-q '+(ok?'ok':'fail');
+    document.getElementById('qStatus').textContent = ok?'✓ APROBADO':'✗ NO APRUEBA';
+    document.getElementById('qDetail').textContent = 'Favor '+f+' — Contra '+c;
+    bar.style.width = (f/present*100)+'%';
+    bar.className = 'qbar '+(ok?'':'fail');
+  } else {
+    bar.style.width = (f/present*100)+'%';
+    var faltaQ = Math.max(0, req-f);
+    if (f>=req) {
+      card.className='score-card sc-q ok';
+      document.getElementById('qStatus').textContent='✓ QUÓRUM OK';
+      bar.className='qbar';
+    } else if (f+prob>=req) {
+      card.className='score-card sc-q partial';
+      document.getElementById('qStatus').textContent='⚡ ALCANZABLE';
+      bar.className='qbar partial';
+    } else {
+      card.className='score-card sc-q fail';
+      document.getElementById('qStatus').textContent='✗ INSUFICIENTE';
+      bar.className='qbar fail';
+    }
+    document.getElementById('qDetail').textContent = f+'/'+req+' (faltan '+faltaQ+')';
+  }
+
+  var counts = {pendiente:0,favor:0,contra:0,abs:0};
+  for (var i=0; i<data.length; i++) {
+    var v = getVote(data[i].id);
+    var zone = (v==='probable')?'pendiente':v;
+    counts[zone]++;
+  }
+  document.getElementById('hdr-pendiente').textContent = counts.pendiente;
+  document.getElementById('hdr-favor').textContent = counts.favor;
+  document.getElementById('hdr-contra').textContent = counts.contra;
+  document.getElementById('hdr-abs').textContent = counts.abs;
+}
+
+// ─── SCENARIOS ────────────────────────────────────────────────────────────────
+function renderScenarios() {
+  var cont = document.getElementById('scenarioChips');
+  cont.innerHTML = '';
+  for (var i=0; i<scenarios.length; i++) {
+    (function(idx) {
+      var chip = document.createElement('button');
+      chip.className = 'scenario-chip' + (activeScenario===idx?' active-sc':'');
+      chip.textContent = scenarios[idx].name;
+      chip.addEventListener('click', function() { loadScenario(idx); });
+      var del = document.createElement('button');
+      del.className = 'sc-del';
+      del.textContent = '×';
+      del.addEventListener('click', function(e) { e.stopPropagation(); deleteScenario(idx); });
+      chip.appendChild(del);
+      cont.appendChild(chip);
+    })(i);
+  }
+}
+
+function openScenarioModal() {
+  document.getElementById('sc-name-input').value = '';
+  document.getElementById('sc-modal').classList.add('open');
+  setTimeout(function(){ document.getElementById('sc-name-input').focus(); }, 100);
+}
+function closeScenarioModal() { document.getElementById('sc-modal').classList.remove('open'); }
+function saveScenario() {
+  var name = document.getElementById('sc-name-input').value.trim();
+  if (!name) return;
+  // Save current state as new scenario
+  var sc = {
+    name: name,
+    chamber: chamber,
+    votes: JSON.parse(JSON.stringify(votes)),
+    notas: JSON.parse(JSON.stringify(notas)),
+    ausentes: JSON.parse(JSON.stringify(ausentes))
+  };
+  scenarios.push(sc);
+  activeScenario = scenarios.length - 1;
+  closeScenarioModal();
+  renderScenarios();
+}
+function loadScenario(idx) {
+  var sc = scenarios[idx];
+  if (!sc) return;
+  if (sc.chamber !== chamber) setChamber(sc.chamber);
+  votes   = JSON.parse(JSON.stringify(sc.votes));
+  notas   = JSON.parse(JSON.stringify(sc.notas));
+  ausentes= JSON.parse(JSON.stringify(sc.ausentes));
+  activeScenario = idx;
+  renderScenarios();
+  render();
+}
+function deleteScenario(idx) {
+  scenarios.splice(idx, 1);
+  if (activeScenario >= scenarios.length) activeScenario = -1;
+  renderScenarios();
+}
+
+// ─── BANCADAS ─────────────────────────────────────────────────────────────────
+var groupReg = {}, groupSeq = 0;
+function regGroup(ids) { var k='k'+(groupSeq++); groupReg[k]=ids; return k; }
+
+function buildBancadas() {
+  var data = getData(), panel = document.getElementById('bancadasPanel');
+  panel.innerHTML = '';
+  groupSeq = 0; groupReg = {};
+  var byBloc = {};
+  for (var i=0; i<data.length; i++) {
+    var row=data[i], bloc=(PARTIDOS[row.p]&&PARTIDOS[row.p].bloc)||'IND';
+    if(!byBloc[bloc])byBloc[bloc]={};
+    if(!byBloc[bloc][row.p])byBloc[bloc][row.p]=[];
+    byBloc[bloc][row.p].push(row.id);
+  }
+  for (var bi=0; bi<BLOQUE_ORDER.length; bi++) {
+    var bloc=BLOQUE_ORDER[bi];
+    if(!byBloc[bloc])continue;
+    var bInfo=BLOQUES[bloc], allIds=[];
+    var pkeys=Object.keys(byBloc[bloc]);
+    for(var pi=0;pi<pkeys.length;pi++) allIds=allIds.concat(byBloc[bloc][pkeys[pi]]);
+    var blocKey=regGroup(allIds);
+    var group=document.createElement('div'); group.className='bancada-group';
+    var hdr=document.createElement('div'); hdr.className='bancada-header';
+    hdr.style.borderLeft='3px solid '+bInfo.color;
+    var nm=document.createElement('span'); nm.className='bancada-name'; nm.style.color=bInfo.color; nm.textContent=bInfo.label;
+    var cnt=document.createElement('span'); cnt.className='bancada-count'; cnt.textContent=allIds.length;
+    var bbtns=document.createElement('div'); bbtns.className='bloc-btns';
+    var zones=[['F','favor','bf'],['C','contra','bc'],['A','abs','ba'],['⚡','probable','bp'],['—','pendiente','bn']];
+    for(var zi=0;zi<zones.length;zi++){
+      (function(zone,key){
+        var btn=document.createElement('button'); btn.className='bloc-btn '+zones[zi][2]; btn.textContent=zones[zi][0];
+        btn.addEventListener('click',function(e){e.stopPropagation();applyGroup(key,zone);});
+        bbtns.appendChild(btn);
+      })(zones[zi][1],blocKey);
+    }
+    hdr.appendChild(nm); hdr.appendChild(cnt); hdr.appendChild(bbtns); group.appendChild(hdr);
+    var prows=document.createElement('div'); prows.className='party-rows';
+    for(var pi=0;pi<pkeys.length;pi++){
+      var partido=pkeys[pi], pids=byBloc[bloc][partido], pInfo=PARTIDOS[partido], partyKey=regGroup(pids);
+      (function(pKey,pInfo,partido,pids){
+        var row=document.createElement('div'); row.className='party-row';
+        var dot=document.createElement('div'); dot.className='party-dot'; dot.style.background=pInfo?pInfo.color:'#888';
+        var nm2=document.createElement('span'); nm2.className='party-name'; nm2.textContent=partido;
+        var cnt2=document.createElement('span'); cnt2.className='party-count'; cnt2.textContent=pids.length;
+        var pbtns=document.createElement('div'); pbtns.className='party-btns';
+        var zones2=[['F','favor','pbf'],['C','contra','pbc'],['A','abs','pba'],['⚡','probable','pbp'],['—','pendiente','pbn']];
+        for(var zi2=0;zi2<zones2.length;zi2++){
+          (function(zone2){
+            var b=document.createElement('button'); b.className='party-btn '+zones2[zi2][2]; b.textContent=zones2[zi2][0];
+            b.addEventListener('click',function(e){e.stopPropagation();applyGroup(pKey,zone2);});
+            pbtns.appendChild(b);
+          })(zones2[zi2][1]);
+        }
+        row.appendChild(dot); row.appendChild(nm2); row.appendChild(cnt2); row.appendChild(pbtns);
+        prows.appendChild(row);
+      })(partyKey,pInfo,partido,pids);
+    }
+    group.appendChild(prows); panel.appendChild(group);
+  }
+}
+function applyGroup(key,zone){
+  var ids=groupReg[key]; if(!ids)return;
+  for(var i=0;i<ids.length;i++) votes[ids[i]]=zone;
+  render();
+}
+
+// ─── SEARCH ───────────────────────────────────────────────────────────────────
+function handleSearch(q) {
+  var box = document.getElementById('searchResults');
+  if (!q || q.length < 1) { box.style.display='none'; return; }
+  var data = getData(), ql = q.toLowerCase(), results = [];
+  for (var i=0; i<data.length; i++) {
+    var p=data[i], pLabel=(PARTIDOS[p.p]&&PARTIDOS[p.p].label)||p.p;
+    if (p.n.toLowerCase().indexOf(ql)>=0 || p.p.toLowerCase().indexOf(ql)>=0 || p.r.toLowerCase().indexOf(ql)>=0 || pLabel.toLowerCase().indexOf(ql)>=0) {
+      results.push(p);
+      if (results.length>=8) break;
+    }
+  }
+  box.innerHTML = '';
+  if (!results.length) { box.style.display='none'; return; }
+  for (var i=0; i<results.length; i++) {
+    (function(parl) {
+      var v = getVote(parl.id);
+      var vMap={favor:'✓',contra:'✗',abs:'~',probable:'⚡',pendiente:'—'};
+      var vCol={favor:'var(--favor)',contra:'var(--contra)',abs:'var(--abs)',probable:'var(--probable)',pendiente:'var(--muted)'};
+      var color=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].color)||'#888';
+      var item=document.createElement('div'); item.className='search-result-item';
+      item.innerHTML='<div class="sri-dot" style="background:'+color+'"></div>'
+        +'<div><div class="sri-name">'+parl.n+'</div><div class="sri-meta">'+parl.p+' · '+parl.r+'</div></div>'
+        +'<span class="sri-vote" style="color:'+vCol[v]+'">'+vMap[v]+'</span>';
+      item.addEventListener('click', function() {
+        box.style.display='none';
+        document.getElementById('mainSearch').value='';
+        openModal(parl.id);
+      });
+      box.appendChild(item);
+    })(results[i]);
+  }
+  box.style.display = 'block';
+}
+document.addEventListener('click', function(e) {
+  if (!document.getElementById('mainSearch').contains(e.target)) {
+    document.getElementById('searchResults').style.display='none';
+  }
+});
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  buildBancadas();
+  var data=getData();
+  var zones={
+    pendiente:document.getElementById('zone-pendiente'),
+    favor:document.getElementById('zone-favor'),
+    contra:document.getElementById('zone-contra'),
+    abs:document.getElementById('zone-abs'),
+  };
+  for(var z in zones) zones[z].innerHTML='';
+  for(var i=0;i<data.length;i++){
+    var parl=data[i], bloc=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].bloc)||'IND';
+    if(activeFilter!=='ALL'&&bloc!==activeFilter)continue;
+    var v=getVote(parl.id);
+    var zone=(v==='probable')?'pendiente':v;
+    zones[zone].appendChild(makeCard(parl));
+  }
+  updateScore();
+  renderLegend();
+  renderScenarios();
+  if(currentTab==='hemiciclo') drawHemiciclo();
+}
+
+function makeCard(parl){
+  var vote=getVote(parl.id), aus=isAusente(parl.id);
+  var color=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].color)||'#888';
+  var label=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].label)||parl.p;
+  var meta=parl.d?label+' · D'+parl.d+' · '+parl.r:label+' · '+parl.r+' · '+(parl.per||'');
+  var badgeMap={favor:['pb-f','✓'],contra:['pb-c','✗'],abs:['pb-a','~'],probable:['pb-p','⚡'],pendiente:['pb-n','—']};
+  var badgeCls=aus?'pb-aus':badgeMap[vote][0];
+  var badgeTxt=aus?'AUS':badgeMap[vote][1];
+  var nota=notas[parl.id]||'';
+  var card=document.createElement('div');
+  card.className='parl-card';
+  card.dataset.vote=vote;
+  card.dataset.ausente=aus?'1':'0';
+  var dot=document.createElement('div'); dot.className='parl-dot'; dot.style.background=color;
+  var info=document.createElement('div'); info.className='parl-info';
+  info.innerHTML='<div class="parl-name">'+parl.n+'</div><div class="parl-meta">'+meta+'</div>'
+    +(nota?'<div class="parl-note">'+nota.substring(0,40)+(nota.length>40?'…':'')+'</div>':'');
+  var badge=document.createElement('div'); badge.className='parl-badge '+badgeCls; badge.textContent=badgeTxt;
+  card.addEventListener('click',(function(id){return function(){openModal(id);};})(parl.id));
+  card.appendChild(dot); card.appendChild(info); card.appendChild(badge);
+  return card;
+}
+
+function renderLegend(){
+  var data=getData(), used={};
+  for(var i=0;i<data.length;i++) used[data[i].p]=true;
+  var legend=document.getElementById('legend');
+  legend.innerHTML='<span class="legend-label">Partidos: </span>';
+  var keys=Object.keys(PARTIDOS);
+  for(var i=0;i<keys.length;i++){
+    var k=keys[i]; if(!used[k])continue;
+    var item=document.createElement('div'); item.className='legend-item';
+    item.innerHTML='<div class="legend-dot" style="background:'+PARTIDOS[k].color+'"></div><span class="legend-text">'+k+'</span>';
+    legend.appendChild(item);
+  }
+}
+
+// ─── VOTE MODAL ───────────────────────────────────────────────────────────────
+function openModal(id){
+  modalTargetId=id;
+  var data=getData(), parl=null;
+  for(var i=0;i<data.length;i++) if(data[i].id===id){parl=data[i];break;}
+  if(!parl)return;
+  var label=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].label)||parl.p;
+  var meta=parl.d?label+' · D'+parl.d+' · '+parl.r:label+' · '+parl.r;
+  document.getElementById('mv-name').textContent=parl.n;
+  document.getElementById('mv-meta').textContent=meta;
+  document.getElementById('mv-note').value=notas[id]||'';
+  modalVoteTemp=getVote(id);
+  modalAusenteTemp=isAusente(id);
+  refreshVoteOptions();
+  var ausbtn=document.getElementById('mv-ausente-btn');
+  ausbtn.className='ausente-toggle'+(modalAusenteTemp?' on':'');
+  document.getElementById('vote-modal').classList.add('open');
+}
+function refreshVoteOptions(){
+  var map={favor:'vo-f',contra:'vo-c',abs:'vo-a',probable:'vo-p',pendiente:'vo-n'};
+  var selMap={favor:'sel-f',contra:'sel-c',abs:'sel-a',probable:'sel-p',pendiente:'sel-n'};
+  var ids=Object.values(map);
+  for(var i=0;i<ids.length;i++) document.getElementById(ids[i]).className='vote-option';
+  var sel=map[modalVoteTemp];
+  if(sel) document.getElementById(sel).className='vote-option '+selMap[modalVoteTemp];
+}
+function selectVoteOption(v){ modalVoteTemp=v; refreshVoteOptions(); }
+function toggleAusente(){
+  modalAusenteTemp=!modalAusenteTemp;
+  document.getElementById('mv-ausente-btn').className='ausente-toggle'+(modalAusenteTemp?' on':'');
+}
+function saveVoteModal(){
+  if(modalTargetId){
+    votes[modalTargetId]=modalVoteTemp;
+    var noteVal=document.getElementById('mv-note').value.trim();
+    if(noteVal) notas[modalTargetId]=noteVal; else delete notas[modalTargetId];
+    if(modalAusenteTemp) ausentes[modalTargetId]=true; else delete ausentes[modalTargetId];
+  }
+  closeVoteModal();
+  render();
+}
+function closeVoteModal(){ document.getElementById('vote-modal').classList.remove('open'); modalTargetId=null; }
+document.getElementById('vote-modal').addEventListener('click',function(e){if(e.target===this)closeVoteModal();});
+document.getElementById('sc-modal').addEventListener('click',function(e){if(e.target===this)closeScenarioModal();});
+
+// ─── PDF / EXPORT ─────────────────────────────────────────────────────────────
+function openPdfOverlay(){ setTab('hemiciclo'); setTimeout(function(){ document.getElementById('pdf-overlay').classList.add('open'); },300); }
+function closePdfOverlay(){ document.getElementById('pdf-overlay').classList.remove('open'); }
+function exportPNG(){
+  var canvas=document.getElementById('hemi-canvas');
+  var link=document.createElement('a');
+  link.download='congreso-simulacion.png';
+  link.href=canvas.toDataURL('image/png');
+  link.click();
+  closePdfOverlay();
+}
+document.getElementById('pdf-overlay').addEventListener('click',function(e){if(e.target===this)closePdfOverlay();});
+
+// ─── HEMICICLO ────────────────────────────────────────────────────────────────
+function setHemiMode(mode,btn){
+  hemiMode=mode;
+  var btns=document.querySelectorAll('.hemi-mode-btn');
+  for(var i=0;i<btns.length;i++) btns[i].classList.remove('active');
+  btn.classList.add('active');
+  drawHemiciclo();
+}
+
+function drawHemiciclo(){
+  var canvas=document.getElementById('hemi-canvas');
+  var ctx=canvas.getContext('2d');
+  var W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  seatPositions=[];
+  var data=getData(), total=data.length;
+  var cx=W/2, cy=H-28;
+  var rings=chamber==='diputados'?7:4;
+  var rInner=52, rOuter=Math.min(cx-10,cy-10);
+  var ringStep=(rOuter-rInner)/rings;
+  var perRing=Math.ceil(total/rings);
+  var sorted=data.slice();
+  if(hemiMode==='voto'){
+    var vOrd={favor:0,probable:1,contra:2,abs:3,pendiente:4};
+    sorted.sort(function(a,b){return vOrd[getVote(a.id)]-vOrd[getVote(b.id)];});
+  } else if(hemiMode==='coalicion'){
+    var bOrd={UPC:0,CGU:1,CPC:2,PDG:3,VRH:4,IND:5};
+    sorted.sort(function(a,b){return(bOrd[(PARTIDOS[a.p]||{}).bloc||'IND']||0)-(bOrd[(PARTIDOS[b.p]||{}).bloc||'IND']||0);});
+  } else {
+    var bOrd2={UPC:0,CGU:1,CPC:2,PDG:3,VRH:4,IND:5};
+    var pOrd={FA:0,PC:1,PS:2,PPD:3,PR:4,PL:5,PDC:6,RN:0,UDI:1,EVO:2,DEM:3,REP:0,PSC:1,PNL:2};
+    sorted.sort(function(a,b){
+      var ba=(PARTIDOS[a.p]||{}).bloc||'IND', bb=(PARTIDOS[b.p]||{}).bloc||'IND';
+      if(ba!==bb)return(bOrd2[ba]||0)-(bOrd2[bb]||0);
+      return(pOrd[a.p]||0)-(pOrd[b.p]||0);
+    });
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,rOuter+6,Math.PI,0); ctx.arc(cx,cy,rInner-6,0,Math.PI,true); ctx.closePath();
+  ctx.fillStyle='#111'; ctx.fill();
+  for(var r=0;r<=rings;r++){
+    ctx.beginPath(); ctx.arc(cx,cy,rInner+r*ringStep,Math.PI,0);
+    ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=1; ctx.stroke();
+  }
+  var dotR=Math.max(3.5,Math.min(5.5,ringStep*.38));
+  for(var i=0;i<sorted.length;i++){
+    var parl=sorted[i], ring=Math.floor(i/perRing), posInRing=i%perRing;
+    var totalInRing=Math.min(perRing,sorted.length-ring*perRing);
+    var rad=rInner+(ring+.5)*ringStep;
+    var angle=Math.PI+(posInRing/Math.max(totalInRing-1,1))*Math.PI;
+    var x=cx+rad*Math.cos(angle), y=cy+rad*Math.sin(angle);
+    var vote=getVote(parl.id), aus=isAusente(parl.id);
+    var dotColor;
+    if(aus){ dotColor='#333'; }
+    else if(hemiMode==='voto'){
+      dotColor=vote==='favor'?'#00c853':vote==='probable'?'#3d9de8':vote==='contra'?'#f44336':vote==='abs'?'#ff9800':'#2a2a2a';
+    } else {
+      dotColor=(PARTIDOS[parl.p]&&PARTIDOS[parl.p].color)||'#888';
+    }
+    if(hemiMode!=='voto'&&vote!=='pendiente'&&!aus){
+      ctx.beginPath(); ctx.arc(x,y,dotR+2.5,0,Math.PI*2);
+      ctx.fillStyle=vote==='favor'?'rgba(0,200,83,0.3)':vote==='probable'?'rgba(61,157,232,0.3)':vote==='contra'?'rgba(244,67,54,0.3)':'rgba(255,152,0,0.3)';
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x,y,dotR,0,Math.PI*2);
+    ctx.fillStyle=(vote==='pendiente'&&hemiMode!=='voto'&&!aus)?dotColor+'55':dotColor;
+    ctx.fill();
+    seatPositions.push({id:parl.id,x:x,y:y,r:dotR+3,parl:parl});
+  }
+  var req=getReq();
+  if(req&&req>0&&total>0){
+    var pct=req/total, qAngle=Math.PI+pct*Math.PI;
+    var lx1=cx+(rInner-12)*Math.cos(qAngle), ly1=cy+(rInner-12)*Math.sin(qAngle);
+    var lx2=cx+(rOuter+12)*Math.cos(qAngle), ly2=cy+(rOuter+12)*Math.sin(qAngle);
+    ctx.beginPath(); ctx.moveTo(lx1,ly1); ctx.lineTo(lx2,ly2);
+    ctx.strokeStyle='#FF2200'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#FF2200'; ctx.font='bold 9px monospace'; ctx.textAlign='left';
+    ctx.fillText('Q:'+req,lx2+3,ly2+3);
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='#3a3a3a'; ctx.font='bold 18px monospace'; ctx.fillText(total,cx,cy-4);
+  ctx.fillStyle='#444'; ctx.font='8px monospace';
+  ctx.fillText(chamber==='diputados'?'DIPUTADOS':'SENADORES',cx,cy+8);
+  ctx.textAlign='left';
+  renderHemiLegend(data);
+}
+
+function renderHemiLegend(data){
+  var leg=document.getElementById('hemi-legend'); leg.innerHTML='';
+  if(hemiMode==='voto'){
+    var groups=[{label:'A Favor',color:'#00c853',key:'favor'},{label:'Probable',color:'#3d9de8',key:'probable'},{label:'En Contra',color:'#f44336',key:'contra'},{label:'Abstención',color:'#ff9800',key:'abs'},{label:'Sin definir',color:'#2a2a2a',key:'pendiente'}];
+    var sec=document.createElement('div'); sec.className='hemi-leg-section';
+    sec.innerHTML='<div class="hemi-leg-title">Por voto</div>';
+    for(var i=0;i<groups.length;i++){
+      var g=groups[i], n=0;
+      for(var j=0;j<data.length;j++) if(getVote(data[j].id)===g.key) n++;
+      var item=document.createElement('div'); item.className='hemi-leg-item';
+      item.innerHTML='<div class="hemi-leg-dot" style="background:'+g.color+'"></div><span class="hemi-leg-txt">'+g.label+'</span><span class="hemi-leg-n">'+n+'</span>';
+      sec.appendChild(item);
+    }
+    leg.appendChild(sec);
+  } else if(hemiMode==='coalicion'){
+    var usedBlocs={};
+    for(var i=0;i<data.length;i++) usedBlocs[(PARTIDOS[data[i].p]||{}).bloc||'IND']=true;
+    var sec2=document.createElement('div'); sec2.className='hemi-leg-section';
+    sec2.innerHTML='<div class="hemi-leg-title">Por coalición</div>';
+    for(var bi=0;bi<BLOQUE_ORDER.length;bi++){
+      var bk=BLOQUE_ORDER[bi]; if(!usedBlocs[bk])continue;
+      var bv=BLOQUES[bk], n2=0;
+      for(var j=0;j<data.length;j++) if(((PARTIDOS[data[j].p]||{}).bloc||'IND')===bk) n2++;
+      var item2=document.createElement('div'); item2.className='hemi-leg-item';
+      item2.innerHTML='<div class="hemi-leg-dot" style="background:'+bv.color+'"></div><span class="hemi-leg-txt">'+bv.label+'</span><span class="hemi-leg-n">'+n2+'</span>';
+      sec2.appendChild(item2);
+    }
+    leg.appendChild(sec2);
+  } else {
+    var usedP={};
+    for(var i=0;i<data.length;i++) usedP[data[i].p]=true;
+    for(var bi=0;bi<BLOQUE_ORDER.length;bi++){
+      var bk2=BLOQUE_ORDER[bi], bv2=BLOQUES[bk2];
+      var parties=[], pkeys=Object.keys(PARTIDOS);
+      for(var pi=0;pi<pkeys.length;pi++) if(PARTIDOS[pkeys[pi]].bloc===bk2&&usedP[pkeys[pi]]) parties.push(pkeys[pi]);
+      if(!parties.length)continue;
+      var sec3=document.createElement('div'); sec3.className='hemi-leg-section';
+      sec3.innerHTML='<div class="hemi-leg-title" style="color:'+bv2.color+'">'+bv2.label+'</div>';
+      for(var pi=0;pi<parties.length;pi++){
+        var pk=parties[pi], pv=PARTIDOS[pk], n3=0;
+        for(var j=0;j<data.length;j++) if(data[j].p===pk) n3++;
+        var item3=document.createElement('div'); item3.className='hemi-leg-item';
+        item3.innerHTML='<div class="hemi-leg-dot" style="background:'+pv.color+'"></div><span class="hemi-leg-txt">'+pv.label+'</span><span class="hemi-leg-n">'+n3+'</span>';
+        sec3.appendChild(item3);
+      }
+      leg.appendChild(sec3);
+    }
+  }
+}
+
+// Canvas click / tooltip
+var hemiCanvas=document.getElementById('hemi-canvas');
+hemiCanvas.addEventListener('click',function(e){
+  var rect=hemiCanvas.getBoundingClientRect();
+  var sx=hemiCanvas.width/rect.width, sy=hemiCanvas.height/rect.height;
+  var mx=(e.clientX-rect.left)*sx, my=(e.clientY-rect.top)*sy;
+  for(var i=0;i<seatPositions.length;i++){
+    var s=seatPositions[i], dx=mx-s.x, dy=my-s.y;
+    if(dx*dx+dy*dy<=s.r*s.r){ openModal(s.id); break; }
+  }
+});
+var tip=document.getElementById('seat-tip');
+hemiCanvas.addEventListener('mousemove',function(e){
+  var rect=hemiCanvas.getBoundingClientRect();
+  var sx=hemiCanvas.width/rect.width, sy=hemiCanvas.height/rect.height;
+  var mx=(e.clientX-rect.left)*sx, my=(e.clientY-rect.top)*sy;
+  var found=null;
+  for(var i=0;i<seatPositions.length;i++){
+    var s=seatPositions[i], dx=mx-s.x, dy=my-s.y;
+    if(dx*dx+dy*dy<=s.r*s.r){found=s;break;}
+  }
+  if(found){
+    var v=getVote(found.id), vLabel={favor:'✓ A Favor',probable:'⚡ Probable',contra:'✗ En Contra',abs:'~ Abstención',pendiente:'— Sin definir'}[v];
+    var vColor={favor:'#00c853',probable:'#3d9de8',contra:'#f44336',abs:'#ff9800',pendiente:'#555'}[v];
+    var pLabel=(PARTIDOS[found.parl.p]||{}).label||found.parl.p;
+    var nota=notas[found.id]?'<br><em style="color:#3d9de8">'+notas[found.id].substring(0,50)+'</em>':'';
+    var ausStr=isAusente(found.id)?'<br><span style="color:#555">AUSENTE</span>':'';
+    tip.innerHTML='<strong>'+found.parl.n+'</strong><br>'+pLabel+' · '+found.parl.r+'<br><span style="color:'+vColor+'">'+vLabel+'</span>'+ausStr+nota;
+    tip.style.display='block';
+    tip.style.left=(e.clientX+14)+'px';
+    tip.style.top=(e.clientY-10)+'px';
+    hemiCanvas.style.cursor='pointer';
+  } else { tip.style.display='none'; hemiCanvas.style.cursor='default'; }
+});
+hemiCanvas.addEventListener('mouseleave',function(){tip.style.display='none';});
+
+// ─── UI ───────────────────────────────────────────────────────────────────────
+function setTab(tab){
+  currentTab=tab;
+  document.getElementById('tab-lista').classList.toggle('active',tab==='lista');
+  document.getElementById('tab-hemiciclo').classList.toggle('active',tab==='hemiciclo');
+  document.getElementById('view-lista').style.display=tab==='lista'?'block':'none';
+  document.getElementById('view-hemiciclo').style.display=tab==='hemiciclo'?'block':'none';
+  if(tab==='hemiciclo') drawHemiciclo();
+}
+function setChamber(c){
+  chamber=c;
+  document.getElementById('btn-dip').classList.toggle('active',c==='diputados');
+  document.getElementById('btn-sen').classList.toggle('active',c==='senado');
+  var preset=document.getElementById('quorumPreset');
+  if(c==='diputados'&&preset.value==='abs_s') preset.value='abs_d';
+  if(c==='senado'&&preset.value==='abs_d') preset.value='abs_s';
+  votes={}; notas={}; ausentes={}; activeScenario=-1;
+  render();
+}
+function setFilter(bloc,btn){
+  activeFilter=bloc;
+  var chips=document.querySelectorAll('.filter-chip');
+  for(var i=0;i<chips.length;i++) chips[i].classList.remove('active-filter');
+  btn.classList.add('active-filter');
+  render();
+}
+function resetAll(){ votes={}; notas={}; ausentes={}; render(); }
+
+// ─── SPLASH ───────────────────────────────────────────────────────────────────
+function enterApp(){
+  document.getElementById('splash').classList.add('hidden');
+}
+
+render();
+</script>
+
+</body>
+</html>
